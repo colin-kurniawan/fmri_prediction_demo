@@ -1,0 +1,1 @@
+Official paper figures: brainvista_v6_official_figures.pdf (12 pages) and representation_compact_1x6_lines.pdf. PNG pages are rendered originals for display in the Results & figures section. Figure captions are concise paraphrases of manuscript findings.
