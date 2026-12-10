@@ -1,5 +1,4 @@
 import React, { useState, useId, useLayoutEffect, useRef } from 'react';
-
 const motionCSS = `
   @keyframes results-enter { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
   .results-enter { animation: results-enter 240ms ease-out both; }
@@ -14,7 +13,7 @@ const motionCSS = `
 `;
 // Interpolate the plotted values rather than fading or remounting the SVG.
 // Restart from the currently displayed frame when a control changes mid-animation.
-function useTween(target) {
+export function useTween(target) {
   const signature = JSON.stringify(target);
   const [shown, setShown] = useState(target);
   const current = useRef(target);
@@ -36,14 +35,14 @@ function useTween(target) {
       ]));
       current.current = t === 1 ? end : frame;
       setShown(current.current);
-      if (t < 1) request = requestAnimationFrame(tick);
+      if (t < 1)
+        request = requestAnimationFrame(tick);
     };
     request = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(request);
   }, [signature]);
   return shown;
 }
-
 export const colors = ['#925337', '#446e93', '#367e73', '#755692', '#ad791d', '#b54b67', '#53616e', '#697d36'];
 export function Choices({ label, value, onChange, options }) {
   return <fieldset className="my-3 results-controls">
@@ -59,60 +58,54 @@ export function Choices({ label, value, onChange, options }) {
 }
 export function Frame({ title, description, children, original }) {
   const [mode, setMode] = useState('Explore results');
-
-  return (
-    <div className="my-5 min-w-0 results-controls">
-      <style>{motionCSS}</style>
-      <div
-        role="group"
-        aria-label={`${title}: figure view`}
-        className="mb-3 flex flex-wrap gap-2"
-      >
-        {['Explore results', 'Original figure'].map(option => (
-          <button
-            key={option}
-            type="button"
-            aria-pressed={mode === option}
-            onClick={() => setMode(option)}
-            className={mode === option ? '!bg-[#925337] !text-white' : ''}
-          >
-            {option}
-          </button>
-        ))}
-      </div>
-      <div key={mode} className="results-enter">
-      {mode === 'Original figure' ? original : (
-        <figure className="evidence paper-figure" aria-label={title}>
-          {description && (
-            <p className="mb-4 text-sm leading-relaxed text-stone-600">
-              {description}
-            </p>
-          )}
-          {children}
-        </figure>
-      )}
-      </div>
+  return (<div className="my-5 min-w-0 results-controls">
+    <style>
+      {motionCSS}
+    </style>
+    <div role="group" aria-label={title ? `${title}: figure view` : "Figure view"} className="mb-3 flex flex-wrap gap-2">
+      {['Explore results', 'Paper figure (redraw)'].map(option => (<button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)} className={mode === option ? '!bg-[#925337] !text-white' : ''}>
+        {option}
+      </button>))}
     </div>
-  );
+    <div key={mode} className="results-enter">
+      {mode === 'Paper figure (redraw)' ? original : (<figure className="evidence paper-figure" aria-label={title}>
+        {description && (<p className="mb-4 text-sm leading-relaxed text-stone-600">
+          {description}
+        </p>)}
+        {children}
+      </figure>)}
+    </div>
+  </div>);
 }
-export function Chart({ series, labels, index, onChange, sd = false, yLabel = 'Mean temporal Pearson r', domain }) {
+function uncertainty([v, low, high]) {
+  return high == null ? ` ± ${low.toFixed(3)}` : ` [${(v - low).toFixed(3)}, ${(v + high).toFixed(3)}]`;
+}
+export function Chart({ series, labels, index, onChange, sd = false, yLabel = 'Mean temporal Pearson r', domain, neverPosition = 9.4 }) {
   const id = useId();
   const W = 760, H = 320, L = 58, R = 25, T = 20, B = 58;
-  const all = series.flatMap(s => s.values.flatMap(([v, e]) => sd && e != null ? [v - e, v + e] : [v]));
+  const all = series.flatMap(s => s.values.flatMap(([v, e, upper]) => sd && e != null ? [v - e, v + (upper ?? e)] : [v]));
   const targetLo = domain?.[0] ?? Math.min(0, ...all), targetHi = domain?.[1] ?? Math.max(1, ...all);
   const pointKey = (name, i, kind) => JSON.stringify([name, labels[i], kind]);
   const target = { lo: targetLo, hi: targetHi };
-  series.forEach(s => s.values.forEach(([v, e], i) => {
+  series.forEach(s => s.values.forEach(([v, e, upper], i) => {
     target[pointKey(s.name, i, 'v')] = v;
-    if (e != null) target[pointKey(s.name, i, 'e')] = e;
+    if (e != null)
+      target[pointKey(s.name, i, 'e')] = e;
+    if (upper != null)
+      target[pointKey(s.name, i, 'upper')] = upper;
   }));
   const shown = useTween(target);
   const lo = shown.lo ?? targetLo, hi = shown.hi ?? targetHi;
-  const plotted = series.map(s => ({...s, values: s.values.map(([v,e], i) => [
-    shown[pointKey(s.name,i,'v')] ?? v,
-    e == null ? null : shown[pointKey(s.name,i,'e')] ?? e
-  ])}));
-  const x = i => L + i * (W - L - R) / Math.max(1, labels.length - 1), y = v => T + (hi - v) / Math.max(1e-9, hi - lo) * (H - T - B);
+  const plotted = series.map(s => ({
+    ...s, values: s.values.map(([v, e, upper], i) => [
+      shown[pointKey(s.name, i, 'v')] ?? v,
+      e == null ? null : shown[pointKey(s.name, i, 'e')] ?? e,
+      upper == null ? null : shown[pointKey(s.name, i, 'upper')] ?? upper
+    ])
+  }));
+  const positions = labels.map(v => v === 'never' ? neverPosition : Math.log2(Number(v)));
+  const x = i => L + (positions[i] - positions[0]) * (W - L - R) / Math.max(1, positions.at(-1) - positions[0]);
+  const y = v => T + (hi - v) / Math.max(1e-9, hi - lo) * (H - T - B);
   return <div className="my-4 min-w-0">
     <div className="overflow-x-auto">
       <svg viewBox={`0 0 ${W} ${H}`} className="block w-full min-w-[420px]" role="img" aria-label={yLabel}>
@@ -125,7 +118,7 @@ export function Chart({ series, labels, index, onChange, sd = false, yLabel = 'M
             {v.toFixed(2)}
           </text>
         </g>)}
-        {labels.map((v, i) => <text key={v} x={x(i)} y={H - B + 19} fontSize="10" textAnchor="middle" fill="#57534e">
+        {labels.map((v, i) => !['1', '4', '16', '64', '192', 'never'].includes(v) ? null : <text key={v} x={x(i)} y={H - B + 19} fontSize="10" textAnchor="middle" fill="#57534e">
           {v === 'never' ? 'Never' : v}
         </text>)}
         <text x={(L + W - R) / 2} y={H - 5} textAnchor="middle" fontSize="12" fill="#57534e">Refresh interval H (TR)</text>
@@ -133,22 +126,23 @@ export function Chart({ series, labels, index, onChange, sd = false, yLabel = 'M
           <line x1="0" x2="0" y1={T} y2={H - B} stroke="#78716c" strokeDasharray="3 4" />
         </g>
         <g>
-        {plotted.map((s, j) => <g key={s.name}>
-          {sd && s.values.map(([v, e], i) => e == null ? null : <g key={i} stroke={s.color} opacity=".45">
-            <line x1={x(i)} x2={x(i)} y1={y(v - e)} y2={y(v + e)} />
-            <line x1={x(i) - 3} x2={x(i) + 3} y1={y(v - e)} y2={y(v - e)} />
-            <line x1={x(i) - 3} x2={x(i) + 3} y1={y(v + e)} y2={y(v + e)} />
+          {plotted.map((s, j) => <g key={s.name}>
+            {sd && s.values.map(([v, e, upper], i) => e == null ? null : <g key={i} stroke={s.color} opacity=".45">
+              <line x1={x(i)} x2={x(i)} y1={y(v - e)} y2={y(v + (upper ?? e))} />
+              <line x1={x(i) - 3} x2={x(i) + 3} y1={y(v - e)} y2={y(v - e)} />
+              <line x1={x(i) - 3} x2={x(i) + 3} y1={y(v + (upper ?? e))} y2={y(v + (upper ?? e))} />
+            </g>)}
+            <polyline points={s.values.slice(0, labels.at(-1) === 'never' && !s.stimulusOnly ? -1 : undefined).map(([v], i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke={s.color} strokeWidth="2.3" strokeDasharray={s.dashed ? '6 4' : undefined} />
+            {labels.at(-1) === 'never' && !s.stimulusOnly && (<line x1={x(labels.length - 2)} y1={y(s.values.at(-2)[0])} x2={x(labels.length - 1)} y2={y(s.values.at(-1)[0])} stroke={s.color} strokeWidth="2.3" strokeDasharray="2 4" />)}
+            {s.values.map(([v, e], i) => <circle className="results-dot" key={labels[i]} cx={x(i)} cy={y(v)} r={i === index ? 5 : 2.7} fill={s.dashed ? 'white' : s.color} stroke={s.color} strokeWidth="1.5">
+              <title>
+                {s.name}, H=
+                {labels[i]}:
+                {series[j].values[i][0].toFixed(3)}
+                {sd && series[j].values[i][1] != null ? uncertainty(series[j].values[i]) : ''}
+              </title>
+            </circle>)}
           </g>)}
-          <polyline points={s.values.map(([v], i) => `${x(i)},${y(v)}`).join(' ')} fill="none" stroke={s.color} strokeWidth="2.3" strokeDasharray={s.dashed ? '6 4' : undefined} />
-          {s.values.map(([v, e], i) => <circle className="results-dot" key={labels[i]} cx={x(i)} cy={y(v)} r={i === index ? 5 : 2.7} fill={s.dashed ? 'white' : s.color} stroke={s.color} strokeWidth="1.5">
-            <title>
-              {s.name}, H=
-              {labels[i]}:
-              {series[j].values[i][0].toFixed(3)}
-              {sd && series[j].values[i][1] != null ? ` ± ${series[j].values[i][1].toFixed(3)}` : ''}
-            </title>
-          </circle>)}
-        </g>)}
         </g>
         {labels.map((v, i) => <rect key={v} x={x(i) - 12} y={T} width={24} height={H - T - B} fill="transparent" onClick={() => onChange(i)} style={{ cursor: 'pointer' }} />)}
       </svg>
@@ -161,7 +155,7 @@ export function Chart({ series, labels, index, onChange, sd = false, yLabel = 'M
       {series.map(s => <span key={s.name} style={{ borderLeft: `3px solid ${s.color}`, paddingLeft: 8 }}>
         {s.name}:
         {s.values[index][0].toFixed(3)}
-        {sd && s.values[index][1] != null ? ` ± ${s.values[index][1].toFixed(3)}` : ''}
+        {sd && s.values[index][1] != null ? uncertainty(s.values[index]) : ''}
       </span>)}
     </div>
   </div>;
