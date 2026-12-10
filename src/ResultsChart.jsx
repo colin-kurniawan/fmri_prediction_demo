@@ -57,18 +57,21 @@ export function Choices({ label, value, onChange, options }) {
   </fieldset>;
 }
 export function Frame({ title, description, children, original }) {
-  const [mode, setMode] = useState('Explore results');
+  const [mode, setMode] = useState('interactive');
   return (<div className="my-5 min-w-0 results-controls">
     <style>
       {motionCSS}
     </style>
     <div role="group" aria-label={title ? `${title}: figure view` : "Figure view"} className="mb-3 flex flex-wrap gap-2">
-      {['Explore results', 'Paper figure (redraw)'].map(option => (<button key={option} type="button" aria-pressed={mode === option} onClick={() => setMode(option)} className={mode === option ? '!bg-[#925337] !text-white' : ''}>
-        {option}
+      {[
+        { id: 'interactive', label: 'Explore results' },
+        { id: 'original', label: 'Paper figure' },
+      ].map(({ id, label }) => (<button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)} className={mode === id ? '!bg-[#925337] !text-white' : ''}>
+        {label}
       </button>))}
     </div>
     <div key={mode} className="results-enter">
-      {mode === 'Paper figure (redraw)' ? original : (<figure className="evidence paper-figure" aria-label={title}>
+      {mode === 'original' ? original : (<figure className="evidence paper-figure" aria-label={title}>
         {description && (<p className="mb-4 text-sm leading-relaxed text-stone-600">
           {description}
         </p>)}

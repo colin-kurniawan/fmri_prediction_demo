@@ -248,24 +248,6 @@ function App() {
         <Section id="overview">
           <p className="reading"><strong>Where does model complexity actually pay off?</strong> Naturalistic movies elicit shared brain responses, but individual BOLD trajectories differ. This study evaluates prediction in unseen subjects across three datasets, separating the value of pretrained stimulus representations from nonlinear downstream predictors and asking how access to recent measured BOLD changes that comparison.</p>
           <InteractiveOverview />
-          <h3 className="mt-6 font-serif text-xl">Key insights</h3>
-          <div className="my-6 divide-y divide-stone-300 border-y border-stone-300">
-            {[
-              ['Pretrained stimulus representations generally improve prediction.', 'Gains over raw pixels are clearest for stimulus-only predictors and RR-AR, whose gains increase with rollout length.'],
-              ['BOLD history yields large prediction gains at shorter refresh intervals.', 'History-only controls show that recent BOLD alone supports strong short-interval prediction, while stimulus input becomes more valuable relative to history alone for long-interval prediction.'],
-              ['The value of downstream nonlinearity depends on history availability.', 'Nonlinear stimulus-only predictors can outperform linear readouts, whereas RR-AR generally leads the tested history-conditioned comparisons.'],
-            ].map(([title, description], i) => (<div key={title} className="flex gap-4 py-4">
-              <span className="shrink-0 pt-1 font-mono text-xs text-[#925337]">0{i + 1}</span>
-              <div>
-                <p className="font-semibold text-stone-900">
-                  {title}
-                </p>
-                <p className="mt-1 text-sm leading-relaxed text-stone-600">
-                  {description}
-                </p>
-              </div>
-            </div>))}
-          </div>
         </Section>
         <Section id="benchmark">
           <p className="reading"><strong>Eight predictors, three datasets, one shared cross-subject protocol.</strong> Models are fitted on training subjects and evaluated without refitting on held-out subjects. Most test stimuli are familiar from training. Frozen V-JEPA 2, Wav2Vec-BERT 2.0 and Llama 3.2-3B features provide shared inputs.</p>

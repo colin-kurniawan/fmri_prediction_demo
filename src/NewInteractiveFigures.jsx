@@ -159,7 +159,7 @@ export function ConnectivityExplorer({ children }) {
     <Pick label="Predictor · HCP, H = 32" value={model} onChange={setModel} options={models} />
     <p className="text-sm">Lower triangle: mean predicted FC (Pearson r). Upper triangle: between-subject SD of Fisher-z FC. Hover or tap a cell to inspect its exported value.</p>
     {matrix?.model === model ? <>
-      <div className="max-w-[640px] mx-auto pl-4">
+      <div className="max-w-160 mx-auto pl-4">
         <div className="flex h-2 mb-1">
           {groups.map(g => <span key={g.start} style={{ width: `${g.count / 10}%`, background: colors[g.network] }} />)}
         </div>

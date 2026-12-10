@@ -71,27 +71,12 @@ const STEPS = [
 
 export default function InteractiveOverview() {
   const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(false);
   const [showHighlight, setShowHighlight] = useState(true);
   const [expanded, setExpanded] = useState(false);
   const nextRef = useRef(null);
   const base = import.meta.env.BASE_URL;
   const current = STEPS[step];
   const isLast = step === STEPS.length - 1;
-
-  useEffect(() => {
-    if (!playing) return;
-    const id = window.setInterval(() => {
-      setStep((s) => {
-        if (s >= STEPS.length - 1) {
-          setPlaying(false);
-          return s;
-        }
-        return s + 1;
-      });
-    }, 5000);
-    return () => window.clearInterval(id);
-  }, [playing]);
 
   useEffect(() => {
     if (!expanded) return;
@@ -107,7 +92,6 @@ export default function InteractiveOverview() {
 
   const go = (number) => {
     setStep(Math.max(0, Math.min(STEPS.length - 1, number)));
-    setPlaying(false);
     setShowHighlight(true);
   };
 
@@ -171,11 +155,9 @@ export default function InteractiveOverview() {
         <p className="figwalk-detail">{current.detail}</p>
         <div className="figwalk-navigation">
           <button type="button" disabled={step === 0} onClick={() => go(step - 1)}>← Previous</button>
-          <button type="button" onClick={() => { if (!playing && isLast) setStep(0); setPlaying((v) => !v); setShowHighlight(true); }}>{playing ? 'Pause tour' : '▶ Play walkthrough'}</button>
           <button type="button" ref={nextRef} onClick={() => go(isLast ? 0 : step + 1)}>{isLast ? 'Restart ↺' : 'Next step →'}</button>
         </div>
       </div>
-      {/*<figcaption>The exact artwork from the paper's Figure 1 is shown unchanged; highlights and step-by-step explanations are interactive overlays. This walkthrough is explanatory, not a fitted-model demonstration. <a href={base + 'figures/fig1_minimal_history_only_v3.pdf'} target="_blank" rel="noreferrer">Original Figure 1 PDF ↗</a></figcaption>*/}
       {expanded && (
         <div className="figwalk-modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setExpanded(false); }}>
           <div className="figwalk-modal" role="dialog" aria-modal="true" aria-label="Expanded Figure 1">
