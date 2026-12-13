@@ -294,7 +294,7 @@ function App() {
         <Section id="citation">
           <Citation />
         </Section>
-        <footer className="border-t border-stone-300 py-8 text-xs text-stone-500">Research article · Interactive demo <a href="#top" className="float-right underline">Back to top ↑</a></footer>
+        <footer className="border-t border-stone-300 py-8 text-xs text-stone-500"><a href="#top" className="float-right underline">Back to top ↑</a></footer>
       </main>
     </div>
   </>;
